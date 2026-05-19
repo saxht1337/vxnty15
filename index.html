@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blue Snow - Gelişmiş P2P Chat</title>
+    
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================
+           TEMEL AYARLAR VE RENK PALETİ (Mavi Kar)
+           ========================================= */
+        :root {
+            --bg-dark: #070b19;
+            --panel-bg: rgba(16, 25, 48, 0.7);
+            --border-color: rgba(0, 195, 255, 0.2);
+            --primary-blue: #00d2ff;
+            --ice-blue: #3a7bd5;
+            --text-light: #e0f2fe;
+            --danger-red: #ff4757;
+            --success-green: #2ed573;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+            background: linear-gradient(135deg, #070b19 0%, #0a1128 100%);
+            color: var(--text-light);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* =========================================
+           KAR YAĞIŞI ANİMASYONU (Arka Plan)
+           ========================================= */
+        .snow-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 40px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 30px),
+                radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 40px);
+            background-size: 550px 550px, 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px, 130px 270px;
+            animation: snowAnim 15s linear infinite;
+            z-index: 0;
+            opacity: 0.4;
+        }
+
+        @keyframes snowAnim {
+            0% { background-position: 0px 0px, 0px 0px, 0px 0px; }
+            100% { background-position: 500px 1000px, 400px 400px, 300px 300px; }
+        }
+
+        /* =========================================
+           SOL MENÜ (Sidebar) - Buzlu Cam Efekti
+           ========================================= */
+        .sidebar {
+            width: 280px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            z-index: 10;
+            box-shadow: 5px 0 15px rgba(0,0,0,0.5);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary-blue);
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px rgba(0, 210, 255, 0.5);
+        }
+
+        .logo-area i { font-size: 24px; animation: pulse 2s infinite; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); text-shadow: 0 0 20px var(--primary-blue); }
+            100% { transform: scale(1); }
+        }
+
+        /* Bağlantı Paneli */
+        .connection-panel {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .id-badge {
+            background: linear-gradient(45deg, var(--ice-blue), var(--primary-blue));
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 18px;
+            letter-spacing: 2px;
+            box-shadow: 0 4px 15px rgba(0, 210, 255, 0.3);
+        }
+
+        .status-text {
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+            color: #a0aec0;
+        }
+
+        input[type="text"].id-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            color: white;
+            border-radius: 8px;
+            outline: none;
+            text-align: center;
+            font-size: 16px;
+            letter-spacing: 1px;
+            transition: 0.3s;
+        }
+
+        input[type="text"].id-input:focus {
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 10px rgba(0, 210, 255, 0.2);
+        }
+
+        /* Butonlar */
+        .btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: var(--primary-blue);
+            color: #000;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 210, 255, 0.4);
+        }
+
+        .btn-green:hover { background: var(--success-green); color: #000; border-color: var(--success-green); box-shadow: 0 5px 15px rgba(46, 213, 115, 0.4);}
+        .btn-red { background: rgba(255, 71, 87, 0.2); border-color: var(--danger-red); display: none; }
+        .btn-red:hover { background: var(--danger-red); color: white; box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4); }
+
+        /* =========================================
+           ANA SOHBET ALANI
+           ========================================= */
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .top-bar {
+            height: 60px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            padding: 0 25px;
+            font-size: 18px;
+            font-weight: 600;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        .top-bar i { color: var(--primary-blue); margin-right: 10px; }
+
+        /* Video Paneli */
+        .video-container {
+            display: none;
+            height: 350px;
+            background: #000;
+            border-bottom: 1px solid var(--primary-blue);
+            position: relative;
+            animation: slideDown 0.5s ease forwards;
+        }
+
+        @keyframes slideDown {
+            from { height: 0; opacity: 0; }
+            to { height: 350px; opacity: 1; }
+        }
+
+        video#remote-video { width: 100%; height: 100%; object-fit: cover; }
+        
+        video#local-video {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            width: 180px;
+            border-radius: 12px;
+            border: 2px solid var(--primary-blue);
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+            background: #111;
+        }
+
+        /* Mesaj Kutusu Listesi */
+        .messages {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .messages::-webkit-scrollbar { width: 8px; }
+        .messages::-webkit-scrollbar-thumb { background: rgba(0, 210, 255, 0.3); border-radius: 4px; }
+        .messages::-webkit-scrollbar-thumb:hover { background: var(--primary-blue); }
+
+        /* Mesaj Baloncukları */
+        .message {
+            display: flex;
+            flex-direction: column;
+            max-width: 80%;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.self { align-self: flex-end; }
+        .message.other { align-self: flex-start; }
+
+        .message .author {
+            font-size: 12px;
+            color: var(--primary-blue);
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .message.self .author { flex-direction: row-reverse; color: var(--success-green); }
+
+        .message .bubble {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 12px 18px;
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+            font-size: 15px;
+            line-height: 1.5;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .message.self .bubble {
+            background: rgba(0, 210, 255, 0.15);
+            border: 1px solid var(--border-color);
+            border-bottom-right-radius: 2px;
+        }
+
+        .message.other .bubble {
+            background: rgba(255, 255, 255, 0.08);
+            border-bottom-left-radius: 2px;
+        }
+
+        .message img {
+            max-width: 350px;
+            border-radius: 10px;
+            margin-top: 8px;
+            border: 2px solid var(--border-color);
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .message img:hover { transform: scale(1.02); box-shadow: 0 0 15px rgba(0,210,255,0.5); }
+
+        /* Yazı Yazma Alanı */
+        .input-area {
+            padding: 20px 25px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .upload-btn {
+            background: rgba(255,255,255,0.05);
+            color: var(--primary-blue);
+            border: 1px solid var(--border-color);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.3s;
+        }
+        .upload-btn:hover { background: var(--primary-blue); color: #000; transform: rotate(90deg); }
+
+        .chat-input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 15px 20px;
+            border-radius: 25px;
+            color: white;
+            font-size: 15px;
+            outline: none;
+            transition: 0.3s;
+        }
+        .chat-input:focus { border-color: var(--primary-blue); box-shadow: 0 0 15px rgba(0,210,255,0.2); }
+
+        .send-btn {
+            background: var(--primary-blue);
+            color: #000;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.3s;
+        }
+        .send-btn:hover { transform: scale(1.1); box-shadow: 0 0 20px rgba(0,210,255,0.6); }
+
+        input[type="file"] { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="snow-bg"></div>
+
+    <div class="sidebar">
+        <div class="logo-area">
+            <i class="fa-solid fa-snowflake"></i> Blue Snow
+        </div>
+        
+        <div class="connection-panel">
+            <div style="font-size: 12px; color: #a0aec0; text-align: center;">SENİN GİZLİ ID'N</div>
+            <div class="id-badge" id="my-id-display">Yükleniyor...</div>
+            
+            <div class="status-text" id="status"><i class="fa-solid fa-circle-notch fa-spin"></i> Ağa Bağlanıyor</div>
+            
+            <hr style="border:0; border-top: 1px solid rgba(255,255,255,0.1); margin: 5px 0;">
+            
+            <input type="text" id="target-id" class="id-input" placeholder="xxx-xxx" maxlength="7">
+            <button class="btn" onclick="connectToFriend()">
+                <i class="fa-solid fa-link"></i> Odaya Bağlan
+            </button>
+            
+            <div style="margin-top: 10px; display: flex; gap: 10px;">
+                <button class="btn btn-green" style="flex:1;" onclick="startCall(false)">
+                    <i class="fa-solid fa-phone"></i>
+                </button>
+                <button class="btn btn-green" style="flex:1;" onclick="startCall(true)">
+                    <i class="fa-solid fa-video"></i>
+                </button>
+            </div>
+            
+            <button class="btn btn-red" id="btn-kapat" onclick="endCall()">
+                <i class="fa-solid fa-phone-slash"></i> Aramayı Sonlandır
+            </button>
+        </div>
+    </div>
+
+    <div class="main-area">
+        <div class="top-bar">
+            <i class="fa-solid fa-hashtag"></i> gizli-karargah
+        </div>
+        
+        <div class="video-container" id="video-container">
+            <video id="remote-video" autoplay></video>
+            <video id="local-video" autoplay muted></video>
+        </div>
+
+        <div class="messages" id="message-container">
+            <div class="message other">
+                <div class="author"><i class="fa-solid fa-robot"></i> Sistem</div>
+                <div class="bubble">Blue Snow P2P ağına hoş geldin! Bağlantı ID'ni arkadaşına gönder ve sohbete başla.</div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <button class="upload-btn" onclick="document.getElementById('file-input').click()" title="Resim Gönder">
+                <i class="fa-solid fa-image"></i>
+            </button>
+            <input type="file" id="file-input" accept="image/*" onchange="sendImage()">
+            
+            <input type="text" class="chat-input" id="message-input" placeholder="Güvenli mesaj yaz..." onkeypress="handleKeyPress(event)">
+            
+            <button class="send-btn" onclick="sendMessage()">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // İSTEDİĞİN GİBİ: xxx-xxx formatında ID oluşturma (Örn: 482-915)
+        function generateSecretID() {
+            let part1 = Math.floor(100 + Math.random() * 900);
+            let part2 = Math.floor(100 + Math.random() * 900);
+            return `${part1}-${part2}`;
+        }
+
+        const myId = generateSecretID();
+        document.getElementById('my-id-display').innerText = myId;
+
+        // PeerJS Ağ Bağlantısı Başlatma
+        const peer = new Peer(myId);
+        let conn = null;
+        let currentCall = null;
+        let localStream = null;
+
+        // PeerJS Sunucusuna başarıyla bağlanınca
+        peer.on('open', (id) => {
+            document.getElementById('status').innerHTML = '<i class="fa-solid fa-check-circle" style="color:var(--success-green)"></i> Ağa Hazır';
+        });
+
+        // Biri bize mesaj/resim için bağlandığında
+        peer.on('connection', (incomingConn) => {
+            conn = incomingConn;
+            setupConnection();
+        });
+
+        // Biri bizi Görüntülü/Sesli aradığında
+        peer.on('call', (call) => {
+            if(confirm("Gelen güvenli bir arama var. Kabul edilsin mi?")) {
+                navigator.mediaDevices.getUserMedia({video: true, audio: true}).then((stream) => {
+                    localStream = stream;
+                    document.getElementById('local-video').srcObject = stream;
+                    document.getElementById('video-container').style.display = "block";
+                    document.getElementById('btn-kapat').style.display = "flex";
+                    
+                    call.answer(stream);
+                    currentCall = call;
+
+                    call.on('stream', (remoteStream) => {
+                        document.getElementById('remote-video').srcObject = remoteStream;
+                    });
+                }).catch(err => alert("Kamera/Mikrofon izni alınamadı!"));
+            }
+        });
+
+        // Arkadaşa Bağlanma Fonksiyonu
+        function connectToFriend() {
+            const targetId = document.getElementById('target-id').value.trim();
+            if (targetId) {
+                conn = peer.connect(targetId);
+                setupConnection();
+            }
+        }
+
+        // Bağlantı Kurulumu ve Dinleyiciler
+        function setupConnection() {
+            document.getElementById('status').innerHTML = '<i class="fa-solid fa-link" style="color:var(--success-green)"></i> Arkadaşa Bağlandı!';
+            
+            conn.on('data', (data) => {
+                if(data.type === 'text') appendMessage(conn.peer, data.content, false, false);
+                else if(data.type === 'image') appendMessage(conn.peer, data.content, true, false);
+            });
+
+            conn.on('close', () => {
+                document.getElementById('status').innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="color:var(--danger-red)"></i> Bağlantı Koptu';
+            });
+        }
+
+        // Arama Başlatma (Sesli veya Görüntülü)
+        function startCall(withVideo) {
+            const targetId = document.getElementById('target-id').value.trim();
+            if (!targetId) { alert("Önce bağlanmak için hedef ID yaz!"); return; }
+
+            navigator.mediaDevices.getUserMedia({video: withVideo, audio: true}).then((stream) => {
+                localStream = stream;
+                document.getElementById('local-video').srcObject = stream;
+                if(withVideo) document.getElementById('video-container').style.display = "block";
+                document.getElementById('btn-kapat').style.display = "flex";
+
+                const call = peer.call(targetId, stream);
+                currentCall = call;
+
+                call.on('stream', (remoteStream) => {
+                    document.getElementById('video-container').style.display = "block";
+                    document.getElementById('remote-video').srcObject = remoteStream;
+                });
+            }).catch(err => alert("Donanım izni reddedildi!"));
+        }
+
+        // Aramayı Kapatma
+        function endCall() {
+            if(currentCall) currentCall.close();
+            if(localStream) localStream.getTracks().forEach(track => track.stop());
+            
+            document.getElementById('video-container').style.display = "none";
+            document.getElementById('btn-kapat').style.display = "none";
+        }
+
+        // Yazılı Mesaj Gönderme
+        function sendMessage() {
+            const input = document.getElementById('message-input');
+            const msg = input.value.trim();
+            if (msg === "") return;
+            
+            if(!conn || !conn.open) {
+                alert("Mesaj göndermek için bir odaya bağlı olmalısın!");
+                return;
+            }
+
+            conn.send({ type: 'text', content: msg });
+            appendMessage("Sen", msg, false, true);
+            input.value = "";
+        }
+
+        // Resim Yükleme ve Base64'e Çevirerek Gönderme
+        function sendImage() {
+            const fileInput = document.getElementById('file-input');
+            const file = fileInput.files[0];
+            if (!file || !conn) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64Data = e.target.result;
+                conn.send({ type: 'image', content: base64Data });
+                appendMessage("Sen", base64Data, true, true);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') sendMessage();
+        }
+
+        // Mesajı Arayüze Ekleme (Balon ve İkon Sistemi)
+        function appendMessage(author, content, isImage, isSelf) {
+            const container = document.getElementById('message-container');
+            const msgDiv = document.createElement('div');
+            
+            // Mesajın yönünü belirleme
+            msgDiv.classList.add('message');
+            msgDiv.classList.add(isSelf ? 'self' : 'other');
+            
+            // İkonları ayarlama
+            const icon = isSelf ? '<i class="fa-solid fa-user-ninja"></i>' : '<i class="fa-solid fa-user-astronaut"></i>';
+            const displayContent = isImage 
+                ? `<img src="${content}" alt="Gönderilen Resim" onclick="window.open(this.src)">` 
+                : content;
+
+            msgDiv.innerHTML = `
+                <div class="author">${icon} ${author}</div>
+                <div class="bubble">${displayContent}</div>
+            `;
+            
+            container.appendChild(msgDiv);
+            
+            // Yeni mesaj gelince sayfayı en aşağı kaydır
+            container.scrollTop = container.scrollHeight;
+        }
+    </script>
+</body>
+</html>
